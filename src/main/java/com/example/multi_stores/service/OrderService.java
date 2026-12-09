@@ -109,6 +109,7 @@ public class OrderService {
                     .size(input.getSize())
                     .color(input.getColor())
                     .build());
+            orderItems.get(orderItems.size() - 1).setCustomerSize(trimTo(input.getCustomerSize(), 60));
         }
 
         BigDecimal minimumOrder = new BigDecimal("80");
@@ -170,6 +171,7 @@ public class OrderService {
                 rows.append("<li>").append(esc(name)).append(" × ").append(i.getQuantity())
                         .append(i.getSize() != null ? " · " + esc(i.getSize()) : "")
                         .append(i.getColor() != null ? " · " + esc(i.getColor()) : "")
+                        .append(i.getCustomerSize() != null ? " · מידה: " + esc(i.getCustomerSize()) : "")
                         .append(" — ₪").append(i.getUnitPrice().setScale(2, RoundingMode.HALF_UP)).append("</li>");
             }
             String html = "<div dir=\"rtl\" style=\"font-family:Arial,sans-serif\">"
@@ -288,6 +290,7 @@ public class OrderService {
                 );
                 if (product != null) {
                     dto.setProductNameHe(product.getNameHe());
+                    dto.setCustomerSize(item.getCustomerSize());
                     String urls = product.getImageUrls();
                     dto.setImageUrl(urls == null || urls.isBlank() ? null : urls.split(",")[0].trim());
                 }
@@ -367,6 +370,10 @@ public class OrderService {
         public void setSize(String size) { this.size = size; }
         public String getColor() { return color; }
         public void setColor(String color) { this.color = color; }
+
+        private String customerSize;
+        public String getCustomerSize() { return customerSize; }
+        public void setCustomerSize(String customerSize) { this.customerSize = customerSize; }
     }
 
     public static class AdminOrderItemDetails {
@@ -399,6 +406,10 @@ public class OrderService {
         public void setProductNameHe(String productNameHe) { this.productNameHe = productNameHe; }
         public String getImageUrl() { return imageUrl; }
         public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
+        private String customerSize;
+        public String getCustomerSize() { return customerSize; }
+        public void setCustomerSize(String customerSize) { this.customerSize = customerSize; }
     }
 
     public static class AdminOrderDetails {
