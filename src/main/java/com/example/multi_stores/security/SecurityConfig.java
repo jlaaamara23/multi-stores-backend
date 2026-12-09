@@ -41,6 +41,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/payments/webhook").permitAll()
+                        // "Find me a product" form: open to visitors (rate-limited in the controller).
+                        .requestMatchers(HttpMethod.POST, "/api/product-requests").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/stores").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/stores/*").hasRole("ADMIN")
