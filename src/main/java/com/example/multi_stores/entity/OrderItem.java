@@ -33,6 +33,10 @@ public class OrderItem {
     @Column(length = 50)
     private String color;
 
+    /** Size typed by the customer for products without size stock (e.g. "38", "M", "2-3 years"). */
+    @Column(name = "customer_size", length = 60)
+    private String customerSize;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "order_id", insertable = false, updatable = false)
     private Order order;
@@ -101,6 +105,8 @@ public class OrderItem {
     public void setSize(String size) { this.size = size; }
     public String getColor() { return color; }
     public void setColor(String color) { this.color = color; }
+    public String getCustomerSize() { return customerSize; }
+    public void setCustomerSize(String customerSize) { this.customerSize = customerSize; }
     public Order getOrder() { return order; }
     public void setOrder(Order order) { this.order = order; }
     public Product getProduct() { return product; }

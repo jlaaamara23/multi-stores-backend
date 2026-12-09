@@ -45,7 +45,11 @@ public class OrderController {
         }
         try {
             List<OrderService.OrderItemInput> items = request.getItems().stream()
-                    .map(i -> new OrderService.OrderItemInput(i.getProductId(), i.getQuantity(), i.getSize(), i.getColor()))
+                    .map(i -> {
+                        OrderService.OrderItemInput in = new OrderService.OrderItemInput(i.getProductId(), i.getQuantity(), i.getSize(), i.getColor());
+                        in.setCustomerSize(i.getCustomerSize());
+                        return in;
+                    })
                     .collect(Collectors.toList());
             Order order = orderService.createOrder(customerId, request.getStoreId(), items, request.getShippingFee(),
                     new OrderService.Shipping(request.getShipping().getName(), request.getShipping().getPhone(), request.getShipping().getCity(),
@@ -203,6 +207,10 @@ public class OrderController {
         public void setSize(String size) { this.size = size; }
         public String getColor() { return color; }
         public void setColor(String color) { this.color = color; }
+
+        private String customerSize;
+        public String getCustomerSize() { return customerSize; }
+        public void setCustomerSize(String customerSize) { this.customerSize = customerSize; }
     }
 
     public static class OrderSummary {
