@@ -130,7 +130,9 @@ public class OrderController {
     }
 
     private OrderSummary toSummary(Order o) {
-        return new OrderSummary(o.getId(), o.getStoreId(), o.getTotalPrice(), o.getStatus());
+        OrderSummary summary = new OrderSummary(o.getId(), o.getStoreId(), o.getTotalPrice(), o.getStatus());
+        summary.setFulfillment(o.getFulfillment());
+        return summary;
     }
 
     private Long getUserId(UserDetails userDetails) {
@@ -218,6 +220,10 @@ public class OrderController {
         private Long storeId;
         private java.math.BigDecimal totalPrice;
         private OrderStatus status;
+        private String fulfillment;
+
+        public String getFulfillment() { return fulfillment; }
+        public void setFulfillment(String fulfillment) { this.fulfillment = fulfillment; }
 
         public OrderSummary(Long id, Long storeId, java.math.BigDecimal totalPrice, OrderStatus status) {
             this.id = id;

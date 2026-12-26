@@ -59,7 +59,8 @@ public class OrderService {
     public static final BigDecimal SHIPPING_FEE = new BigDecimal("50");
     public static final BigDecimal FREE_SHIPPING_FROM = new BigDecimal("500");
 
-    public static final List<String> FULFILLMENT = List.of("NEW", "PACKED", "SHIPPED", "DELIVERED");
+    /** NEW waits for the team to check with the supplier; then APPROVED, or REJECTED when it cannot be supplied. */
+    public static final List<String> FULFILLMENT = List.of("NEW", "APPROVED", "REJECTED", "PACKED", "SHIPPED", "DELIVERED");
 
     /** Where to deliver; name, city and address are required for new orders from the site. */
     public record Shipping(String name, String phone, String city, String address, String notes) {}
@@ -183,7 +184,7 @@ public class OrderService {
                     + "<ul>" + rows + "</ul>"
                     + "<p><b>סה\"כ:</b> ₪" + order.getTotalPrice().setScale(2, RoundingMode.HALF_UP)
                     + (order.getShippingFee() != null && order.getShippingFee().signum() > 0 ? " (כולל משלוח ₪" + order.getShippingFee().setScale(2, RoundingMode.HALF_UP) + ")" : "")
-                    + "</p><p>לטיפול בהזמנה: תפריט ← ניהול הזמנות</p></div>";
+                    + "</p><p><b>ההזמנה ממתינה לאישור שלכם.</b> לבדוק מול הספק ולאשר: תפריט ← ניהול הזמנות</p></div>";
             for (String email : to) {
                 emailService.sendHtmlEmail(email, "הזמנה חדשה #" + order.getId() + " - JIBI", html);
             }
@@ -209,8 +210,40 @@ public class OrderService {
         }
         Order order = orderRepository.findById(orderId)
                 .orElseThrow(() -> new IllegalArgumentException("Order not found: " + orderId));
+        String previous = order.getFulfillment();
         order.setFulfillment(value);
-        return orderRepository.save(order);
+        // A rejected order is a cancelled one; approving it after all brings it back. Paid orders keep their status.
+        if (value.equals("REJECTED") && order.getStatus() == OrderStatus.PENDING) {
+            order.setStatus(OrderStatus.CANCELLED);
+        } else if (previous.equals("REJECTED") && !value.equals("REJECTED") && order.getStatus() == OrderStatus.CANCELLED) {
+            order.setStatus(OrderStatus.PENDING);
+        }
+        order = orderRepository.save(order);
+        boolean decided = !value.equals(previous) && (value.equals("REJECTED")
+                || (value.equals("APPROVED") && (previous.equals("NEW") || previous.equals("REJECTED"))));
+        if (decided) {
+            notifyCustomer(order, value.equals("APPROVED"));
+        }
+        return order;
+    }
+
+    /** Tells the customer that the order was approved or cannot be supplied. A failure never blocks the update. */
+    private void notifyCustomer(Order order, boolean approved) {
+        try {
+            User customer = userRepository.findById(order.getCustomerId()).orElse(null);
+            if (customer == null || customer.getEmail() == null || customer.getEmail().isBlank()) return;
+            String title = approved ? "ההזמנה שלך אושרה #" : "לא נוכל לספק את ההזמנה #";
+            String html = "<div dir=\"rtl\" style=\"font-family:Arial,sans-serif\"><h2>" + title + order.getId() + "</h2>"
+                    + "<p>שלום " + (order.getShippingName() != null ? esc(order.getShippingName()) : "") + ",</p>"
+                    + (approved
+                        ? "<p>בדקנו, והמוצרים זמינים. ניצור איתך קשר לתיאום התשלום והמשלוח.</p>"
+                            + "<p><b>סה\"כ:</b> ₪" + order.getTotalPrice().setScale(2, RoundingMode.HALF_UP) + "</p>"
+                        : "<p>לצערנו המוצרים שהזמנת לא זמינים כרגע, ולכן ההזמנה בוטלה.</p>")
+                    + "<p>תודה, JIBI</p></div>";
+            emailService.sendHtmlEmail(customer.getEmail(), title + order.getId() + " - JIBI", html);
+        } catch (Exception e) {
+            log.error("Failed to notify the customer about order {}: {}", order.getId(), e.getMessage());
+        }
     }
 
     @Transactional
